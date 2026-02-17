@@ -1,0 +1,46 @@
+# ============================================================
+#  Kubernetes Service — Jio Streaming Validator
+#  Reliance Jio Platforms Limited
+#
+#  Exposes the validator pods over the network.
+#  Apply with: kubectl apply -f k8s/service.yaml
+# ============================================================
+
+# ── Internal Service (within cluster) ────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: jio-streaming-validator-svc
+  namespace: jio-streaming
+  labels:
+    app: jio-streaming-validator
+    company: reliance-jio
+spec:
+  selector:
+    app: jio-streaming-validator
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # port other services inside K8s use
+      targetPort: 8080  # port the pod is listening on
+  type: ClusterIP       # only accessible inside the cluster
+
+---
+# ── External Load Balancer (for browser/API access outside cluster) ───────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: jio-streaming-validator-lb
+  namespace: jio-streaming
+  labels:
+    app: jio-streaming-validator
+    company: reliance-jio
+spec:
+  selector:
+    app: jio-streaming-validator
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8080
+  type: LoadBalancer  # Use NodePort if your cluster does not support LoadBalancer

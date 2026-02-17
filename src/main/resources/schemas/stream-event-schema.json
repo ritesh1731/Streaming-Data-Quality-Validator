@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "JioStreamEvent",
+  "description": "Schema for Jio streaming platform events (JioCinema, JioTV, JioFiber, JioPhone)",
+  "type": "object",
+  "required": [
+    "eventId",
+    "userId",
+    "eventType",
+    "contentId",
+    "platform",
+    "timestamp",
+    "sessionId"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "description": "Unique event identifier (UUID recommended)",
+      "minLength": 1
+    },
+    "userId": {
+      "type": "string",
+      "description": "Jio subscriber ID",
+      "minLength": 1
+    },
+    "eventType": {
+      "type": "string",
+      "description": "Type of streaming event",
+      "enum": ["PLAY", "PAUSE", "STOP", "BUFFER", "SEEK", "ERROR", "QUALITY_CHANGE", "HEARTBEAT"]
+    },
+    "contentId": {
+      "type": "string",
+      "description": "Identifier of the content being streamed",
+      "minLength": 1
+    },
+    "contentTitle": {
+      "type": "string",
+      "description": "Human-readable title of the content"
+    },
+    "platform": {
+      "type": "string",
+      "description": "Jio platform generating the event",
+      "enum": ["JIOCINEMA", "JIOTV", "JIOFIBER", "JIOPHONE", "JIOBOOKS", "WEB"]
+    },
+    "deviceType": {
+      "type": "string",
+      "description": "Type of device used",
+      "enum": ["MOBILE", "TV", "DESKTOP", "TABLET", "STB"]
+    },
+    "timestamp": {
+      "type": "integer",
+      "description": "Unix timestamp in milliseconds (epoch time)",
+      "minimum": 0
+    },
+    "quality": {
+      "type": "string",
+      "description": "Streaming quality resolution",
+      "enum": ["144p", "240p", "360p", "480p", "720p", "1080p", "4K", "AUTO"]
+    },
+    "bitrate": {
+      "type": "integer",
+      "description": "Current bitrate in kbps",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "playbackPosition": {
+      "type": "integer",
+      "description": "Current playback position in seconds",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "description": "Streaming session identifier (groups related events)",
+      "minLength": 1
+    },
+    "region": {
+      "type": "string",
+      "description": "Geographic region of the user (e.g. Maharashtra, Delhi)"
+    }
+  },
+  "additionalProperties": false
+}

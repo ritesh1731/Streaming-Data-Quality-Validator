@@ -1,0 +1,59 @@
+# ============================================================
+#  Reliance Jio Platforms Limited
+#  Streaming Data Quality Validator — Application Configuration
+# ============================================================
+
+spring:
+  application:
+    name: jio-streaming-validator
+
+  kafka:
+    # Override with env var KAFKA_BOOTSTRAP_SERVERS in Docker/K8s
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: jio-validator-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+
+# ─── Jio Custom Settings ──────────────────────────────────────────────────────
+jio:
+  kafka:
+    consumer:
+      group-id: jio-validator-group
+  validator:
+    schema-path: schemas/stream-event-schema.json
+    dlq-enabled: true
+
+# ─── Server ───────────────────────────────────────────────────────────────────
+server:
+  port: 8080
+
+# ─── Spring Boot Actuator (health, metrics, prometheus) ───────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: jio-streaming-validator
+      company: reliance-jio
+
+# ─── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.jio: INFO
+    org.springframework.kafka: WARN
+    root: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [JIO] %logger{36} - %msg%n"

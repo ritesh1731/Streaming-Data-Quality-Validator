@@ -1,0 +1,102 @@
+# ============================================================
+#  Kubernetes Deployment — Jio Streaming Validator
+#  Reliance Jio Platforms Limited
+#
+#  Deploys 3 replicas of the validator for high availability.
+#  Apply with: kubectl apply -f k8s/deployment.yaml
+# ============================================================
+
+# ── Namespace (create this first) ─────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: jio-streaming
+  labels:
+    company: reliance-jio
+    project: streaming-validator
+
+---
+# ── Deployment ────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jio-streaming-validator
+  namespace: jio-streaming
+  labels:
+    app: jio-streaming-validator
+    version: "1.0.0"
+    company: reliance-jio
+spec:
+  # Run 3 copies for high availability
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: jio-streaming-validator
+
+  # Rolling update — replace pods one at a time (no downtime)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+
+  template:
+    metadata:
+      labels:
+        app: jio-streaming-validator
+        version: "1.0.0"
+    spec:
+      containers:
+        - name: jio-validator
+          image: jio/streaming-validator:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+
+          # Load environment from ConfigMap
+          envFrom:
+            - configMapRef:
+                name: jio-validator-config
+
+          # Load Kafka bootstrap servers from Secret (secure!)
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                secretKeyRef:
+                  name: jio-kafka-secret
+                  key: bootstrap-servers
+
+          # Resource limits — prevent one pod from starving others
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+          # Liveness probe — restart pod if app crashes
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+          # Readiness probe — only send traffic when app is ready
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+      # Give pods 60 seconds to finish in-flight messages before terminating
+      terminationGracePeriodSeconds: 60
